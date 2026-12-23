@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AURA SKY — Interactive Residence Explorer</title>
+  <meta name="description" content="Explore Aura Sky residences interactively — from aerial satellite connectivity and floor-by-floor availability to 3D floor plans and 360° HDRI interiors." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell" data-stage="map">
+    <!-- Persistent Top Navigation Bar -->
+    <header id="topbar" class="topbar" aria-label="Primary Navigation">
+      <div class="topbar-brand" id="brand-home" role="button" tabindex="0" title="Return to Location Map">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+            <rect x="4" y="8" width="8" height="17" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="14" y="3" width="10" height="22" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="14" y1="9" x2="24" y2="9" stroke="currentColor" stroke-width="1.2"/>
+            <line x1="14" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="1.2"/>
+            <line x1="14" y1="19" x2="24" y2="19" stroke="currentColor" stroke-width="1.2"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <span class="brand-title">AURA SKY</span>
+          <span class="brand-sub">Transit-Oriented Residences</span>
+        </div>
+      </div>
+
+      <nav id="stage-nav" class="stage-nav" aria-label="Exploration Stages">
+        <button class="stage-pill active" data-goto="map" id="nav-map" type="button">
+          <span class="stage-num">01</span>
+          <span class="stage-label">Location</span>
+        </button>
+        <span class="stage-sep" aria-hidden="true"></span>
+        <button class="stage-pill" data-goto="building" id="nav-building" type="button">
+          <span class="stage-num">02</span>
+          <span class="stage-label">Tower</span>
+        </button>
+        <span class="stage-sep" aria-hidden="true"></span>
+        <button class="stage-pill" data-goto="floorplan" id="nav-floorplan" type="button">
+          <span class="stage-num">03</span>
+          <span class="stage-label">Floor Plan</span>
+        </button>
+        <span class="stage-sep" aria-hidden="true"></span>
+        <button class="stage-pill" data-goto="hdri" id="nav-hdri" type="button">
+          <span class="stage-num">04</span>
+          <span class="stage-label">360° Tour</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btn-open-media" class="icon-btn" type="button" title="Attach Videos &amp; 360° HDRI Files">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>Media Setup</span>
+          <span id="media-status-dot" class="media-dot" aria-hidden="true"></span>
+        </button>
+        <button id="btn-open-enquiry" class="cta-btn-sm" type="button">Book Visit</button>
+      </div>
+    </header>
+
+    <!-- Main Full-Viewport Stage Container -->
+    <main class="stage-viewport">
+      <!-- ==================== STAGE 1: SATELLITE MAP ==================== -->
+      <section id="stage-map" class="stage active" aria-label="Satellite Location Map">
+        <div class="stage-canvas-host" data-fit="cover">
+          <div class="stage-media-frame" id="map-frame">
+            <img id="map-image" src="assets/drone.png" alt="Aerial satellite map highlighting Aura Sky residences, metro station, highway, and nearby landmarks" draggable="false" />
+            <svg id="map-overlay" class="stage-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet" aria-label="Interactive Location Overlay"></svg>
+            <!-- HTML landmark markers synchronized to 1920x1080 percentages -->
+            <div id="map-markers" class="map-markers"></div>
+          </div>
+        </div>
+
+        <!-- Subtle vignette for crisp legibility -->
+        <div class="stage-vignette map-vignette" aria-hidden="true"></div>
+
+        <!-- Map Intro / Hero Card (Bottom Left) -->
+        <aside class="floating-panel map-hero-card" aria-label="Project Summary">
+          <p class="eyebrow">Aerial Site View</p>
+          <h1 class="hero-heading">Aura Sky</h1>
+          <p class="hero-desc">
+            Steps from the elevated metro station with seamless express highway access. Select the highlighted tower to fly in and explore available floors.
+          </p>
+          <div class="hero-meta">
+            <span><strong>10</strong> Floors</span>
+            <span class="dot-sep">·</span>
+            <span><strong>180m</strong> to Metro</span>
+            <span class="dot-sep">·</span>
+            <span><strong id="map-available-count">6</strong> Available</span>
+          </div>
+          <div class="hero-actions">
+            <button id="btn-enter-building" class="primary-btn" type="button">
+              <span>Explore Tower</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </button>
+            <button id="btn-toggle-routes" class="ghost-btn" type="button" aria-pressed="true">
+              Routes
+            </button>
+          </div>
+        </aside>
+
+        <!-- Landmark Info Card (Bottom Right, updates on marker click) -->
+        <aside id="landmark-card" class="floating-panel landmark-card hidden" aria-live="polite">
+          <button id="btn-close-landmark" class="panel-close" type="button" aria-label="Close landmark details">&times;</button>
+          <span id="landmark-tag" class="info-tag">Transit</span>
+          <h2 id="landmark-title" class="panel-title">Central Metro Station</h2>
+          <p id="landmark-meta" class="landmark-meta">180 m · 2 min walk from main lobby</p>
+          <p id="landmark-desc" class="panel-desc"></p>
+        </aside>
+
+        <!-- Map Legend (Top Left below bar) -->
+        <div class="floating-pill map-legend" aria-label="Map Legend">
+          <span class="legend-item"><i class="swatch gold"></i>Project Site</span>
+          <span class="legend-item"><i class="swatch transit"></i>Metro / Transit</span>
+          <span class="legend-item"><i class="swatch road"></i>Highway</span>
+          <span class="legend-item"><i class="swatch place"></i>Amenities</span>
+        </div>
+      </section>
+
+      <!-- ==================== STAGE 2: FULL BUILDING VIEW ==================== -->
+      <section id="stage-building" class="stage" aria-label="Full Building Elevation and Floor Selector">
+        <div class="stage-canvas-host" data-fit="contain">
+          <div class="stage-media-frame" id="building-frame">
+            <img id="building-image" src="assets/building.png" alt="Aura Sky 10-story residential tower exterior view with floor selection overlays" draggable="false" />
+            <svg id="building-overlay" class="stage-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet" aria-label="Interactive Floor Polygons"></svg>
+          </div>
+        </div>
+
+        <!-- Back button & view hint (Left) -->
+        <div class="stage-left-controls">
+          <button class="back-btn" id="btn-back-to-map" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            <span>Back to Map</span>
+          </button>
+
+          <div class="floating-panel building-legend-card">
+            <div class="status-row">
+              <span class="status-indicator available"></span>
+              <span class="status-text">Available / Unbooked</span>
+              <strong id="legend-available-count">6</strong>
+            </div>
+            <div class="status-row">
+              <span class="status-indicator booked"></span>
+              <span class="status-text">Booked / Sold</span>
+              <strong id="legend-booked-count">4</strong>
+            </div>
+            <p class="hint-text">Hover any floor to inspect details, or click to launch the 3D floor plan.</p>
+          </div>
+        </div>
+
+        <!-- Live Hover Tooltip anchored to cursor inside Building Stage -->
+        <div id="floor-tooltip" class="floor-tooltip hidden" role="status" aria-live="polite">
+          <div class="tooltip-head">
+            <span id="tt-floor-name" class="tt-title">Floor 8</span>
+            <span id="tt-status-badge" class="status-badge available">Available</span>
+          </div>
+          <div class="tt-grid">
+            <span id="tt-unit">Unit AS-0801</span>
+            <span id="tt-config">2 BHK + Balcony</span>
+            <span id="tt-area">1,480 sq.ft</span>
+            <span id="tt-price" class="tt-price">₹1.52 Cr</span>
+          </div>
+          <span class="tt-cta">Click to view 3D floor plan →</span>
+        </div>
+
+        <!-- Right Floor Directory Drawer -->
+        <aside class="floating-panel floor-directory" aria-label="Floor Directory">
+          <div class="dir-header">
+            <div>
+              <p class="eyebrow">Tower Elevation</p>
+              <h2 class="panel-title">Select a Floor</h2>
+            </div>
+            <button id="btn-toggle-dir" class="dir-collapse-btn" type="button" title="Toggle Floor Panel" aria-label="Toggle Floor Panel">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="dir-body">
+            <div class="filter-tabs" role="tablist" aria-label="Filter floors">
+              <button class="filter-tab active" data-filter="all" type="button" role="tab" aria-selected="true">All (10)</button>
+              <button class="filter-tab" data-filter="available" type="button" role="tab" aria-selected="false">Available</button>
+              <button class="filter-tab" data-filter="booked" type="button" role="tab" aria-selected="false">Booked</button>
+            </div>
+
+            <div id="floor-list" class="floor-list" role="list"></div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- ==================== STAGE 3: 3D FLOOR PLAN ==================== -->
+      <section id="stage-floorplan" class="stage" aria-label="Interactive 3D Floor Plan">
+        <div class="stage-canvas-host" data-fit="contain">
+          <div class="stage-media-frame" id="floorplan-frame">
+            <img id="floorplan-image" src="assets/floorplan.png" alt="3D cutaway floor plan showing living room, kitchen, dining area, two bedrooms, bathroom, and balcony" draggable="false" />
+            <svg id="floorplan-overlay" class="stage-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet" aria-label="Interactive Room Overlays"></svg>
+            <div id="room-pins" class="room-pins"></div>
+          </div>
+        </div>
+
+        <div class="stage-left-controls">
+          <button class="back-btn" id="btn-back-to-building" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            <span>All Floors</span>
+          </button>
+
+          <div class="floating-panel floor-context-card">
+            <div class="ctx-top">
+              <p class="eyebrow" id="fp-unit-code">Unit AS-0801</p>
+              <span id="fp-status-badge" class="status-badge available">Available</span>
+            </div>
+            <h2 id="fp-floor-title" class="panel-title">Floor 8 Residence</h2>
+            <div class="ctx-specs">
+              <div><span>Area</span><strong id="fp-area">1,480 sq.ft</strong></div>
+              <div><span>Layout</span><strong id="fp-config">2 BHK</strong></div>
+              <div><span>Price</span><strong id="fp-price">₹1.48 Cr</strong></div>
+            </div>
+            <button id="btn-fp-living-360" class="primary-btn full-width" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <ellipse cx="12" cy="12" rx="9" ry="4"/>
+                <line x1="12" y1="3" x2="12" y2="21"/>
+              </svg>
+              <span>Enter 360° Living Room</span>
+            </button>
+            <p class="hint-text">Click <strong>Living Room</strong> (or any room) directly on the 3D plan to inspect details or launch its 360° HDRI view.</p>
+          </div>
+        </div>
+
+        <!-- Selected Room Info Card (Bottom Right) -->
+        <aside id="room-info-card" class="floating-panel room-info-card hidden" aria-live="polite">
+          <button id="btn-close-room" class="panel-close" type="button" aria-label="Close room details">&times;</button>
+          <span id="room-tag" class="info-tag">Featured 360°</span>
+          <h3 id="room-title" class="panel-title">Living Room</h3>
+          <p id="room-dimensions" class="landmark-meta">22' × 15' · 330 sq.ft</p>
+          <p id="room-desc" class="panel-desc"></p>
+          <button id="btn-open-room-360" class="primary-btn full-width" type="button">
+            <span>Open 360° HDRI View</span>
+          </button>
+        </aside>
+
+        <!-- Quick Room Bar (Bottom Center) -->
+        <div class="floating-pill room-switcher-bar" id="fp-room-bar" aria-label="Rooms in floor plan"></div>
+      </section>
+
+      <!-- ==================== STAGE 4: 360° HDRI VIEWER ==================== -->
+      <section id="stage-hdri" class="stage" aria-label="360 Degree HDRI Panorama Viewer">
+        <canvas id="hdri-canvas" class="hdri-canvas" tabindex="0" aria-label="Interactive 360 degree panoramic view. Drag to look around and scroll to zoom."></canvas>
+
+        <!-- Empty / Dropzone Overlay (shown when no HDRI file is attached for the selected room) -->
+        <div id="hdri-dropzone" class="hdri-dropzone" role="region" aria-label="Load 360 HDRI Render">
+          <div class="dropzone-card">
+            <div class="drop-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="24" cy="24" r="19"/>
+                <ellipse cx="24" cy="24" rx="19" ry="8"/>
+                <line x1="24" y1="5" x2="24" y2="43"/>
+                <text x="24" y="27" text-anchor="middle" font-size="7.5" fill="currentColor" stroke="none" font-family="Plus Jakarta Sans, sans-serif" font-weight="700">360°</text>
+              </svg>
+            </div>
+            <p class="eyebrow">HDRI Panorama Viewer Ready</p>
+            <h2 id="hdri-empty-title" class="dz-title">Living Room — 360° Render</h2>
+            <p class="dz-desc">
+              Drop your equirectangular <strong>.hdr</strong> (Radiance RGBE), <strong>.jpg</strong>, <strong>.png</strong>, or <strong>.webp</strong> render here to explore it interactively in WebGL with live exposure &amp; tone mapping.
+            </p>
+            <div class="dz-actions">
+              <label class="primary-btn" for="hdri-file-input">
+                <span>Choose 360° HDRI File</span>
+              </label>
+              <input id="hdri-file-input" type="file" accept=".hdr,.jpg,.jpeg,.png,.webp,image/*" hidden />
+              <button id="btn-hdri-demo" class="ghost-btn" type="button">
+                Preview Test Dome
+              </button>
+            </div>
+            <p class="dz-path">
+              Auto-load path: <code id="hdri-expected-path">assets/hdri/living-room.hdr</code>
+            </p>
+          </div>
+        </div>
+
+        <!-- Top-Left Back & Room Context -->
+        <div class="hdri-top-left">
+          <button class="back-btn" id="btn-back-to-floorplan" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            <span>Back to Floor Plan</span>
+          </button>
+          <div class="floating-pill hdri-title-pill">
+            <span class="badge-360">360°</span>
+            <div>
+              <strong id="hdri-room-label">Living Room</strong>
+              <span id="hdri-floor-label">Floor 8 · Drag to look · Scroll to zoom</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Control Bar -->
+        <div class="hdri-bottom-bar">
+          <div class="floating-pill hdri-rooms-pill" id="hdri-room-switcher" aria-label="Switch 360 Room"></div>
+
+          <div class="floating-pill hdri-controls-pill" aria-label="Viewer Controls">
+            <label class="exposure-control" title="Adjust HDR Exposure (EV)">
+              <span>EV</span>
+              <input id="hdri-exposure" type="range" min="-2.5" max="2.5" step="0.05" value="0" />
+              <output id="hdri-exposure-val">0.0</output>
+            </label>
+            <span class="ctrl-divider"></span>
+            <button id="btn-hdri-autorotate" class="ctrl-btn active" type="button" title="Toggle Auto-Rotate" aria-pressed="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/>
+                <polyline points="21 3 21 8 16 8"/>
+              </svg>
+              <span>Spin</span>
+            </button>
+            <button id="btn-hdri-reset" class="ctrl-btn" type="button" title="Reset Camera View">
+              <span>Reset</span>
+            </button>
+            <label class="ctrl-btn" for="hdri-replace-input" title="Load / Replace 360° File for this Room">
+              <span>Load File</span>
+            </label>
+            <input id="hdri-replace-input" type="file" accept=".hdr,.jpg,.jpeg,.png,.webp,image/*" hidden />
+            <button id="btn-hdri-fullscreen" class="ctrl-btn" type="button" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9"/>
+                <polyline points="9 21 3 21 3 15"/>
+                <line x1="21" y1="3" x2="14" y2="10"/>
+                <line x1="3" y1="21" x2="10" y2="14"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== VIDEO / CINEMATIC TRANSITION OVERLAY ==================== -->
+    <div id="transition-overlay" class="transition-overlay hidden" aria-hidden="true">
+      <video id="transition-video" class="transition-video" playsinline muted preload="auto"></video>
+      <div id="transition-sim" class="transition-sim">
+        <img id="sim-from-img" class="sim-layer sim-from" alt="" />
+        <img id="sim-to-img" class="sim-layer sim-to" alt="" />
+      </div>
+      <div class="transition-hud">
+        <div class="transition-caption">
+          <span class="trans-eyebrow" id="trans-eyebrow">Aerial Fly-In</span>
+          <strong id="trans-title">Approaching Aura Sky Residences</strong>
+        </div>
+        <div class="transition-actions">
+          <button id="btn-trans-sound" class="trans-btn hidden" type="button" aria-label="Toggle video audio">
+            <span id="trans-sound-label">Unmute</span>
+          </button>
+          <button id="btn-trans-skip" class="trans-btn" type="button">
+            Skip &rarr;
+          </button>
+        </div>
+      </div>
+      <div class="transition-progress-track">
+        <div id="transition-progress-bar" class="transition-progress-bar"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MEDIA SETUP DRAWER ==================== -->
+    <div id="media-drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true">
+      <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="media-drawer-title">
+        <div class="drawer-header">
+          <div>
+            <p class="eyebrow">Local Project Assets</p>
+            <h2 id="media-drawer-title" class="panel-title">Media Setup</h2>
+          </div>
+          <button id="btn-close-media" class="panel-close" type="button" aria-label="Close Media Setup">&times;</button>
+        </div>
+        <p class="drawer-intro">
+          Attach your videos and 360° HDRI renders below to preview them immediately right in this browser session — or place them inside the <code>assets/</code> folder for automatic loading.
+        </p>
+
+        <div class="asset-group">
+          <h3>Transition Videos</h3>
+          <div class="asset-row" data-asset-key="video1">
+            <div class="asset-info">
+              <strong>Video 1 — Map → Building</strong>
+              <span class="asset-path" id="status-video1">Default: assets/video1.mp4 (cinematic fallback active)</span>
+            </div>
+            <label class="asset-pick-btn">
+              <span>Select</span>
+              <input type="file" data-bind-video="video1" accept="video/*" hidden />
+            </label>
+          </div>
+          <div class="asset-row" data-asset-key="video2">
+            <div class="asset-info">
+              <strong>Video 2 — Building → Floor Plan</strong>
+              <span class="asset-path" id="status-video2">Default: assets/video2.mp4 (cinematic fallback active)</span>
+            </div>
+            <label class="asset-pick-btn">
+              <span>Select</span>
+              <input type="file" data-bind-video="video2" accept="video/*" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="asset-group">
+          <h3>360° HDRI Renders (.hdr, .jpg, .png, .webp)</h3>
+          <div id="hdri-asset-list"></div>
+        </div>
+
+        <div class="drawer-note">
+          <strong>Tip:</strong> All uploaded files stay strictly inside your browser memory (instant local preview, nothing leaves your device). To deploy permanently, drop the files into <code>aura-sky/assets/</code> matching the paths above.
+        </div>
+      </aside>
+    </div>
+
+    <!-- ==================== BOOK VISIT / ENQUIRY MODAL ==================== -->
+    <div id="enquiry-backdrop" class="modal-backdrop hidden" aria-hidden="true">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="enquiry-title">
+        <button id="btn-close-enquiry" class="panel-close" type="button" aria-label="Close modal">&times;</button>
+        <p class="eyebrow">Private Viewing</p>
+        <h2 id="enquiry-title" class="panel-title">Schedule a Site Visit</h2>
+        <p class="panel-desc" id="enquiry-subtitle">Interested in Floor 8 (AS-0801)? Leave your details and our advisor will arrange a walkthrough.</p>
+        <form id="enquiry-form" class="enquiry-form">
+          <div class="field">
+            <label for="enq-name">Full Name</label>
+            <input id="enq-name" type="text" required placeholder="Aarav Mehta" />
+          </div>
+          <div class="field">
+            <label for="enq-phone">Phone or Email</label>
+            <input id="enq-phone" type="text" required placeholder="+91 98765 43210" />
+          </div>
+          <div class="field">
+            <label for="enq-floor">Preferred Floor</label>
+            <select id="enq-floor"></select>
+          </div>
+          <button type="submit" class="primary-btn full-width">Request Callback</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="assets/media-manifest.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/hdri-viewer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
